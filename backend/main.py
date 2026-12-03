@@ -142,15 +142,20 @@ def _preprocess(image: Image.Image, input_details: dict) -> np.ndarray:
 
     input_dtype = input_details[0]["dtype"]
     if input_dtype == np.float32:
-        return pixels / 255.0
-    # Quantized input: undo the same normalization the model was trained
-    # with. A scale of 1/127.5 with zero point -128 means [-1, 1] inputs;
-    # anything near 1/255 means [0, 1] inputs.
+        # The model does its own MobileNetV2 preprocess_input ([-1, 1])
+        # inside the graph, so it expects raw 0-255 pixels, not /255.
+        return pixels
+    # Quantized input: the scale tells us what float range the input
+    # tensor represents. A scale of 1/127.5 means [-1, 1] inputs,
+    # 1/255 means [0, 1] inputs, and 1.0 means raw 0-255 pixels
+    # (this model's case: scale 1.0, zero point 0).
     scale, zero_point = input_details[0]["quantization"]
     if scale > 0 and abs(scale * 127.5 - 1.0) < 0.01:
         normalized = pixels / 127.5 - 1.0
-    else:
+    elif scale > 0 and abs(scale * 255.0 - 1.0) < 0.01:
         normalized = pixels / 255.0
+    else:
+        normalized = pixels
     quantized = normalized / scale + zero_point
     if input_dtype == np.int8:
         return np.clip(quantized, -128, 127).astype(np.int8)
