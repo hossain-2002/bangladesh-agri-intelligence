@@ -120,7 +120,10 @@ def _get_interpreter():
         try:
             from tflite_runtime.interpreter import Interpreter
         except ImportError:
-            from tensorflow.lite import Interpreter
+            try:
+                from tensorflow.lite.python.interpreter import Interpreter
+            except ImportError:
+                from tensorflow.lite import Interpreter
         _interpreter = Interpreter(model_path=str(MODEL_PATH))
         _interpreter.allocate_tensors()
     except Exception as exc:
@@ -344,3 +347,4 @@ async def diagnose(file: UploadFile = File(...)) -> JSONResponse:
             "advice_bn": disease["advice_bn"],
         },
     )
+
