@@ -138,6 +138,7 @@ def _preprocess(image: Image.Image, input_details: dict) -> np.ndarray:
     _, height, width, _ = input_details[0]["shape"]
     image = image.resize((int(width), int(height)))
     pixels = np.asarray(image, dtype=np.float32)
+    pixels = np.expand_dims(pixels, axis=0)
 
     input_dtype = input_details[0]["dtype"]
     if input_dtype == np.float32:
